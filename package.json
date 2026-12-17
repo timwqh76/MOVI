@@ -1,0 +1,11 @@
+{
+  "name": "movie-nav",
+  "version": "1.0.0",
+  "private": true,
+  "description": "影视导航：查询片子在泰国哪个官方平台可看",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

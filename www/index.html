@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2A31">
+<link rel="manifest" href="manifest.json">
+<title>影视导航</title>
+<style>
+:root{
+  --bg:#0E2A31; --surface:#15363F; --line:#24505B; --text:#EDF4F2; --muted:#93AEB0;
+  --accent:#F4A640; --accent-ink:#2B1A00; --danger:#FF8A7A;
+  --font: system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans Thai","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top,0px)}
+main{flex:1;overflow-y:auto;padding:12px 14px 20px;-webkit-overflow-scrolling:touch}
+.tabbar{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar button{flex:1;padding:12px 0;color:var(--muted);font-size:14px}
+.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
+h1{font-size:22px;margin:4px 0 12px}
+.chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{padding:6px 14px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(5,1fr)}}
+.card{text-align:left;display:block;width:100%}
+.poster{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--surface);display:block}
+.poster.ph{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;padding:6px;text-align:center}
+.card .t{margin-top:6px;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .y{font-size:12px;color:var(--muted)}
+.src{display:block;padding:12px 14px;margin-bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--text)}
+.src b{display:block}
+.src span{font-size:13px;color:var(--muted)}
+.more{display:block;margin:18px auto 0;padding:10px 22px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.msg{padding:28px 8px;text-align:center;color:var(--muted)}
+.msg.err{color:var(--danger)}
+.btn{display:inline-block;padding:11px 18px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--text);font-weight:400}
+label{display:block;margin:14px 0 6px;color:var(--muted);font-size:13px}
+.help{font-size:12.5px;color:var(--muted);margin-top:6px}
+/* detail sheet */
+#detail{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:10;display:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#detail.open{display:block}
+.hero{position:relative;height:200px;background:var(--surface) center/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(14,42,49,.35),var(--bg))}
+.back{position:absolute;top:10px;left:10px;z-index:2;background:rgba(14,42,49,.75);border-radius:999px;padding:8px 14px}
+.dbody{padding:0 16px 32px;margin-top:-70px;position:relative;z-index:1}
+.dtop{display:flex;gap:14px;align-items:flex-end}
+.dtop .poster{width:104px;flex:none}
+.dtop h2{margin:0 0 4px;font-size:20px;line-height:1.25}
+.meta{color:var(--muted);font-size:13px}
+.rate{color:var(--accent);font-weight:600}
+.sec{margin-top:22px}
+.sec h3{margin:0 0 10px;font-size:16px}
+.sub{font-size:13px;color:var(--muted);margin:12px 0 8px}
+.plats{display:flex;flex-wrap:wrap;gap:10px}
+.plat{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--text)}
+.plat img{width:36px;height:36px;border-radius:8px}
+.plat:active{border-color:var(--accent)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.video{position:relative;padding-top:56.25%;margin-top:12px;border-radius:10px;overflow:hidden;background:#000}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ov{color:#D6E4E1}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="main"></main>
+  <nav class="tabbar" role="tablist" id="tabs"></nav>
+</div>
+<div id="detail" aria-modal="true" role="dialog"></div>
+
+<script>
+"use strict";
+/* ---------- i18n ---------- */
+const I18N = {
+  zh:{discover:"发现",freeTab:"免费",gDrama:"剧集和电影",gYT:"YouTube 官方频道",gUS:"英语免费平台（免注册，部分地区受限）",gAnime:"动漫",gLive:"电视直播",freeNote:"以下都是官方渠道，免费范围以平台当时为准。YouTube 请认准频道名旁带认证对勾的官方频道，避开搬运和标题党。",search:"搜索",saved:"想看",settings:"设置",all:"全部",movie:"电影",tv:"剧集",
+    searchPh:"输入片名，例如：庆余年",where:"在{r}可看",flatrate:"订阅观看",free:"免费观看",ads:"免费（含广告）",rent:"租借",buy:"购买",
+    none:"该地区暂无上架数据",tmdbLink:"在 TMDB 查看全部平台",trailer:"播放预告片",openYT:"在 YouTube 打开",
+    save:"加入想看",unsave:"移出想看",emptySaved:"还没有想看的片子。在详情页点“加入想看”。",
+    keyLabel:"TMDB API Key",keyHelp:"在 themoviedb.org 注册后，到 设置 → API 免费申请。支持 v3 密钥或 v4 令牌。",
+    region:"查询地区（在哪个国家看）",lang:"内容语言（片名、简介）",ui:"界面语言",saveBtn:"保存",savedOk:"已保存",
+    needKey:"请先到“设置”填入 TMDB API Key。",badKey:"API Key 无效，请到“设置”检查。",netErr:"网络错误，请稍后重试。",
+    loading:"加载中…",noResult:"没有找到相关片子。",back:"返回",overview:"简介",more:"加载更多",noOverview:"暂无简介",
+    note:"点击平台会打开官方 App 或网页搜索该片名。部分平台可能需要订阅或所在地区可访问。",goSettings:"去设置",data:"数据来源：TMDB，平台数据由 JustWatch 提供。"},
+  th:{discover:"ค้นพบ",freeTab:"ฟรี",gDrama:"ซีรีส์และหนัง",gYT:"ช่อง YouTube ทางการ",gUS:"แพลตฟอร์มฟรีภาษาอังกฤษ (ไม่ต้องสมัคร บางภูมิภาคถูกจำกัด)",gAnime:"อนิเมะ",gLive:"ทีวีสด",freeNote:"ช่องทางทางการทั้งหมด ขอบเขตที่ดูฟรีขึ้นกับแพลตฟอร์ม บน YouTube ให้เลือกช่องที่มีเครื่องหมายยืนยัน",search:"ค้นหา",saved:"อยากดู",settings:"ตั้งค่า",all:"ทั้งหมด",movie:"ภาพยนตร์",tv:"ซีรีส์",
+    searchPh:"พิมพ์ชื่อเรื่อง",where:"ดูได้ใน{r}",flatrate:"สมาชิก",free:"ดูฟรี",ads:"ฟรี (มีโฆษณา)",rent:"เช่า",buy:"ซื้อ",
+    none:"ยังไม่มีข้อมูลแพลตฟอร์มในภูมิภาคนี้",tmdbLink:"ดูทุกแพลตฟอร์มที่ TMDB",trailer:"เล่นตัวอย่าง",openYT:"เปิดใน YouTube",
+    save:"เพิ่มในรายการอยากดู",unsave:"ลบออกจากรายการ",emptySaved:"ยังไม่มีรายการ กด “เพิ่มในรายการอยากดู” ที่หน้ารายละเอียด",
+    keyLabel:"TMDB API Key",keyHelp:"สมัครที่ themoviedb.org แล้วขอ API ฟรีที่ ตั้งค่า → API",
+    region:"ภูมิภาคที่ใช้ดู",lang:"ภาษาของเนื้อหา",ui:"ภาษาของแอป",saveBtn:"บันทึก",savedOk:"บันทึกแล้ว",
+    needKey:"กรุณาใส่ TMDB API Key ในตั้งค่าก่อน",badKey:"API Key ไม่ถูกต้อง",netErr:"เครือข่ายผิดพลาด ลองอีกครั้ง",
+    loading:"กำลังโหลด…",noResult:"ไม่พบรายการ",back:"กลับ",overview:"เรื่องย่อ",more:"โหลดเพิ่ม",noOverview:"ไม่มีเรื่องย่อ",
+    note:"แตะแพลตฟอร์มเพื่อเปิดแอปหรือเว็บทางการ บางแพลตฟอร์มต้องสมัครสมาชิก",goSettings:"ไปตั้งค่า",data:"ข้อมูลจาก TMDB และ JustWatch"},
+  en:{discover:"Discover",freeTab:"Free",gDrama:"Series & movies",gYT:"Official YouTube channels",gUS:"English free platforms (no signup, region-limited)",gAnime:"Anime",gLive:"Live TV",freeNote:"All official channels. What is free depends on the platform. On YouTube, pick channels with the verified check mark.",search:"Search",saved:"Watchlist",settings:"Settings",all:"All",movie:"Movies",tv:"Series",
+    searchPh:"Search a title",where:"Where to watch in {r}",flatrate:"Subscription",free:"Free",ads:"Free with ads",rent:"Rent",buy:"Buy",
+    none:"No platform data for this region",tmdbLink:"See all platforms on TMDB",trailer:"Play trailer",openYT:"Open in YouTube",
+    save:"Add to watchlist",unsave:"Remove from watchlist",emptySaved:"Nothing saved yet. Tap “Add to watchlist” on a title.",
+    keyLabel:"TMDB API Key",keyHelp:"Sign up at themoviedb.org, then request a free API key under Settings → API.",
+    region:"Region to check",lang:"Content language",ui:"App language",saveBtn:"Save",savedOk:"Saved",
+    needKey:"Add your TMDB API key in Settings first.",badKey:"Invalid API key. Check Settings.",netErr:"Network error. Try again.",
+    loading:"Loading…",noResult:"No results.",back:"Back",overview:"Overview",more:"Load more",noOverview:"No overview",
+    note:"Tap a platform to open its official app or site. Some require a subscription.",goSettings:"Open settings",data:"Data: TMDB. Availability: JustWatch."}
+};
+
+/* ---------- state ---------- */
+const S = { key:"", lang:"zh-CN", region:"TH", ui:"zh", saved:[] };
+try { Object.assign(S, JSON.parse(localStorage.getItem("mn") || "{}")); } catch(e){}
+const persist = () => { try { localStorage.setItem("mn", JSON.stringify(S)); } catch(e){} };
+const t = k => (I18N[S.ui] && I18N[S.ui][k]) || I18N.zh[k] || k;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IMG = "https://image.tmdb.org/t/p/";
+let tab = "discover", filter = "all", page = 1, items = [], q = "", timer = null, token = 0;
+
+/* ---------- api ---------- */
+async function api(path, params = {}) {
+  if (!S.key) throw new Error("nokey");
+  const u = new URL("https://api.themoviedb.org/3" + path);
+  const headers = {};
+  if (S.key.startsWith("eyJ")) headers.Authorization = "Bearer " + S.key;
+  else u.searchParams.set("api_key", S.key);
+  u.searchParams.set("language", S.lang);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  let r;
+  try { r = await fetch(u, { headers }); } catch (e) { throw new Error("net"); }
+  if (r.status === 401) throw new Error("badkey");
+  if (!r.ok) throw new Error("net");
+  return r.json();
+}
+function errMsg(e) {
+  return e.message === "nokey" ? t("needKey") : e.message === "badkey" ? t("badKey") : t("netErr");
+}
+
+/* ---------- helpers ---------- */
+const titleOf = x => x.title || x.name || x.original_title || x.original_name || "";
+const yearOf = x => (x.release_date || x.first_air_date || "").slice(0, 4);
+function card(x) {
+  const type = x.media_type || (x.title ? "movie" : "tv");
+  const poster = x.poster_path
+    ? `<img class="poster" loading="lazy" alt="" src="${IMG}w342${x.poster_path}">`
+    : `<div class="poster ph">${esc(titleOf(x))}</div>`;
+  return `<button class="card" data-id="${x.id}" data-type="${type}">${poster}<div class="t">${esc(titleOf(x))}</div><div class="y">${esc(yearOf(x))}</div></button>`;
+}
+function bindCards(root) {
+  root.querySelectorAll(".card").forEach(b => b.onclick = () => openDetail(b.dataset.type, b.dataset.id));
+}
+function msg(text, err, withBtn) {
+  return `<div class="msg ${err ? "err" : ""}">${esc(text)}${withBtn ? `<div style="margin-top:14px"><button class="btn" id="goSet">${t("goSettings")}</button></div>` : ""}</div>`;
+}
+function bindGoSet() { const b = $("#goSet"); if (b) b.onclick = () => setTab("settings"); }
+
+/* ---------- tabs ---------- */
+function renderTabs() {
+  $("#tabs").innerHTML = ["discover", "search", "free", "saved", "settings"].map(k =>
+    `<button role="tab" aria-selected="${tab === k}" data-t="${k}">${k === "free" ? t("freeTab") : t(k)}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => setTab(b.dataset.t));
+}
+function setTab(k) { tab = k; renderTabs(); render(); }
+function render() {
+  if (tab === "discover") return viewDiscover();
+  if (tab === "search") return viewSearch();
+  if (tab === "free") return viewFree();
+  if (tab === "saved") return viewSaved();
+  return viewSettings();
+}
+
+/* ---------- discover ---------- */
+function chipsHtml() {
+  return `<div class="chips">${["all", "movie", "tv"].map(k => `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${t(k)}</button>`).join("")}</div>`;
+}
+function viewDiscover() {
+  page = 1; items = [];
+  $("#main").innerHTML = `<h1>${t("discover")}</h1>${chipsHtml()}<div id="list"></div>`;
+  $("#main").querySelectorAll(".chip").forEach(b => b.onclick = () => { filter = b.dataset.f; viewDiscover(); });
+  loadTrending();
+}
+async function loadTrending() {
+  const my = ++token, list = $("#list");
+  if (page === 1) list.innerHTML = msg(t("loading"));
+  try {
+    const kind = filter === "all" ? "all" : filter;
+    const d = await api(`/trending/${kind}/week`, { page });
+    if (my !== token) return;
+    const add = d.results.filter(x => x.media_type !== "person").map(x => (filter === "all" ? x : { ...x, media_type: filter }));
+    items = items.concat(add);
+    list.innerHTML = `<div class="grid">${items.map(card).join("")}</div>` +
+      (page < d.total_pages ? `<button class="more" id="more">${t("more")}</button>` : "");
+    bindCards(list);
+    const m = $("#more"); if (m) m.onclick = () => { page++; loadTrending(); };
+  } catch (e) {
+    if (my !== token) return;
+    list.innerHTML = msg(errMsg(e), true, e.message === "nokey" || e.message === "badkey");
+    bindGoSet();
+  }
+}
+
+/* ---------- search ---------- */
+function viewSearch() {
+  $("#main").innerHTML = `<h1>${t("search")}</h1><input id="q" type="search" placeholder="${esc(t("searchPh"))}" value="${esc(q)}" autocomplete="off"><div id="list" style="margin-top:14px"></div>`;
+  const inp = $("#q");
+  inp.oninput = () => { q = inp.value.trim(); clearTimeout(timer); timer = setTimeout(doSearch, 400); };
+  if (q) doSearch();
+}
+async function doSearch() {
+  const my = ++token, list = $("#list");
+  if (!list) return;
+  if (!q) { list.innerHTML = ""; return; }
+  list.innerHTML = msg(t("loading"));
+  try {
+    const d = await api("/search/multi", { query: q, include_adult: "false" });
+    if (my !== token) return;
+    const r = d.results.filter(x => x.media_type === "movie" || x.media_type === "tv");
+    list.innerHTML = r.length ? `<div class="grid">${r.map(card).join("")}</div>` : msg(t("noResult"));
+    bindCards(list);
+  } catch (e) {
+    if (my !== token) return;
+    list.innerHTML = msg(errMsg(e), true, e.message === "nokey" || e.message === "badkey");
+    bindGoSet();
+  }
+}
+
+/* ---------- free official sources ---------- */
+const YT = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+const D = (zh, th, en) => ({ zh, th, en });
+const FREE = [
+  { g:"gDrama", n:"iQIYI 国际版", u:"https://www.iq.com",
+    d:D("部分剧集免费，带泰语/中文字幕；完整内容需 VIP","บางเรื่องดูฟรี มีซับไทย/จีน เต็มเรื่องต้องสมัคร VIP","Selected titles free with Thai/Chinese subs; full library needs VIP") },
+  { g:"gDrama", n:"iQIYI 泰语配音专区", u:"https://www.iq.com/thaiseries",
+    d:D("中文剧的泰语配音版和泰剧","ซีรีส์จีนพากย์ไทยและซีรีส์ไทย","Thai-dubbed Chinese dramas and Thai series") },
+  { g:"gDrama", n:"WeTV", u:"https://wetv.vip",
+    d:D("腾讯视频国际版，部分剧集免费（含广告），VIP 解锁全集","Tencent Video สากล บางเรื่องดูฟรี (มีโฆษณา)","Tencent Video international; some free with ads, VIP for full access") },
+  { g:"gDrama", n:"Viki", u:"https://www.viki.com",
+    d:D("乐天旗下，大量亚洲剧免费（含广告），最新集需会员","ซีรีส์เอเชียจำนวนมากดูฟรี (มีโฆษณา) ตอนใหม่ต้องสมัคร","Many Asian dramas free with ads; newest episodes need a pass") },
+  { g:"gDrama", n:"芒果TV 国际版", u:"https://w.mgtv.com/?lang=en",
+    d:D("湖南卫视旗下，综艺和青春剧多，不少内容免费","ของ Hunan TV รายการวาไรตี้และซีรีส์วัยรุ่น บางส่วนดูฟรี","Hunan TV's platform; variety and youth dramas, much of it free") },
+  { g:"gDrama", n:"Bilibili 国际版", u:"https://www.bilibili.tv",
+    d:D("动画和部分剧集，免费版含广告","อนิเมะและซีรีส์บางเรื่อง ฟรีแบบมีโฆษณา","Anime and some series; free tier with ads") },
+  { g:"gYT", n:"优酷 Youku", u:YT("Youku 优酷 官方"),
+    d:D("优酷官方频道，常有整集免费剧","ช่องทางการของ Youku มีตอนเต็มให้ดูฟรี","Official Youku channel; free full episodes") },
+  { g:"gYT", n:"Youku Movie", u:YT("Youku Movie"),
+    d:D("优酷官方电影频道，大量整片","ช่องหนังของ Youku หนังเต็มเรื่องจำนวนมาก","Official Youku movie channel; many full films") },
+  { g:"gYT", n:"芒果TV青春剧场", u:YT("芒果TV青春剧场 MGTV Drama"),
+    d:D("芒果TV官方剧集频道","ช่องซีรีส์ทางการของ Mango TV","Official Mango TV drama channel") },
+  { g:"gYT", n:"China HunanTV Official", u:YT("China HunanTV Official Channel"),
+    d:D("湖南卫视官方，剧集和综艺","Hunan TV ทางการ ซีรีส์และวาไรตี้","Hunan TV official; series and variety") },
+  { g:"gYT", n:"iQIYI", u:YT("iQIYI official"),
+    d:D("爱奇艺官方频道，整集和预告","ช่องทางการของ iQIYI ตอนเต็มและตัวอย่าง","Official iQIYI channel; episodes and trailers") },
+  { g:"gYT", n:"iQIYI Thailand", u:YT("iQIYI Thailand"),
+    d:D("泰国官方频道，常有免费整集和预告","ช่องทางการประเทศไทย มีตอนเต็มและตัวอย่าง","Thailand official channel; free episodes and trailers") },
+  { g:"gYT", n:"WeTV Thailand", u:YT("WeTV Thailand"),
+    d:D("泰国官方频道，部分剧集免费","ช่องทางการประเทศไทย บางเรื่องดูฟรี","Thailand official channel; some series free") },
+  { g:"gAnime", n:"Muse Thailand", u:YT("Muse Thailand"),
+    d:D("木棉花官方泰国频道，正版动漫免费观看","ช่อง Muse ประเทศไทย อนิเมะลิขสิทธิ์ดูฟรี","Official Muse Thailand; licensed anime free") },
+  { g:"gAnime", n:"Youku Animation", u:YT("Youku Animation"),
+    d:D("优酷官方动画频道，国产动画","ช่องแอนิเมชันของ Youku","Official Youku animation channel") },
+  { g:"gLive", n:"央视直播", u:"https://tv.cctv.com/live/",
+    d:D("央视官网直播频道","ช่อง CCTV ทางการ","CCTV official live channels") },
+  { g:"gUS", n:"Plex 免费影视", u:"https://watch.plex.tv",
+    d:D("免费含广告，覆盖 200 多个国家，泰国大概率可开；多为英语片","ฟรีมีโฆษณา ใช้ได้กว่า 200 ประเทศ น่าจะเปิดได้ในไทย","Free with ads, offered in 200+ countries so likely works in Thailand") },
+  { g:"gUS", n:"YouTube 免费电影", u:"https://www.youtube.com/movies",
+    d:D("带广告的免费正版电影，各地区片单不同","หนังลิขสิทธิ์ฟรีแบบมีโฆษณา รายการต่างกันตามภูมิภาค","Licensed free movies with ads; catalog varies by region") },
+  { g:"gUS", n:"Tubi", u:"https://tubitv.com",
+    d:D("免费含广告，免注册；主要面向美国等地，泰国多半打不开","ฟรีมีโฆษณา ไม่ต้องสมัคร แต่จำกัดภูมิภาค ในไทยน่าจะเปิดไม่ได้","Free with ads, no signup; limited regions, likely blocked in Thailand") },
+  { g:"gUS", n:"Pluto TV", u:"https://pluto.tv",
+    d:D("免费直播频道加点播，免注册；泰国是否可用不确定","ช่องสดและวิดีโอตามสั่ง ไม่ต้องสมัคร ไม่แน่ใจว่าใช้ได้ในไทย","Free live channels and on-demand; Thailand availability unconfirmed") },
+  { g:"gUS", n:"The Roku Channel", u:"https://therokuchannel.roku.com",
+    d:D("免费含广告；仅限少数国家，泰国多半打不开","ฟรีมีโฆษณา จำกัดไม่กี่ประเทศ ในไทยน่าจะเปิดไม่ได้","Free with ads; only a few countries, likely blocked in Thailand") },
+  { g:"gUS", n:"Crackle", u:"https://www.crackle.com",
+    d:D("免费含广告；仅限美、加、墨、英，泰国多半打不开","ฟรีมีโฆษณา จำกัดบางประเทศ ในไทยน่าจะเปิดไม่ได้","Free with ads; limited to a few countries, likely blocked in Thailand") },
+  { g:"gLive", n:"Thai PBS Live", u:YT("Thai PBS live"),
+    d:D("泰国公共电视台官方直播","ถ่ายทอดสดไทยพีบีเอส","Thai PBS official live stream") }
+];
+function viewFree() {
+  const lang = S.ui;
+  const groups = ["gDrama", "gYT", "gAnime", "gLive", "gUS"].map(g => `<h3 style="margin:18px 0 10px;font-size:16px">${t(g)}</h3>` +
+    FREE.filter(x => x.g === g).map(x => `<a class="src" target="_blank" rel="noopener" href="${esc(x.u)}"><b>${esc(x.n)}</b><span>${esc(x.d[lang] || x.d.zh)}</span></a>`).join("")).join("");
+  $("#main").innerHTML = `<h1>${t("freeTab")}</h1><div class="help">${t("freeNote")}</div>${groups}`;
+}
+
+/* ---------- saved ---------- */
+function viewSaved() {
+  $("#main").innerHTML = `<h1>${t("saved")}</h1>` + (S.saved.length
+    ? `<div class="grid">${S.saved.map(x => card({ id: x.id, media_type: x.type, title: x.title, poster_path: x.poster, release_date: x.year })).join("")}</div>`
+    : msg(t("emptySaved")));
+  bindCards($("#main"));
+}
+const isSaved = (type, id) => S.saved.some(x => x.type === type && String(x.id) === String(id));
+function toggleSaved(type, d) {
+  if (isSaved(type, d.id)) S.saved = S.saved.filter(x => !(x.type === type && x.id === d.id));
+  else S.saved.unshift({ id: d.id, type, title: titleOf(d), poster: d.poster_path, year: yearOf(d) });
+  persist();
+}
+
+/* ---------- settings ---------- */
+const REGIONS = ["TH", "CN", "HK", "TW", "SG", "MY", "US", "JP", "KR", "GB"];
+function regionName(code) {
+  try { return new Intl.DisplayNames([S.ui === "zh" ? "zh-CN" : S.ui], { type: "region" }).of(code); } catch (e) { return code; }
+}
+function viewSettings() {
+  $("#main").innerHTML = `<h1>${t("settings")}</h1>
+    <label for="key">${t("keyLabel")}</label>
+    <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.key)}">
+    <div class="help">${t("keyHelp")}</div>
+    <label for="region">${t("region")}</label>
+    <select id="region">${REGIONS.map(c => `<option value="${c}" ${S.region === c ? "selected" : ""}>${esc(regionName(c))} (${c})</option>`).join("")}</select>
+    <label for="lang">${t("lang")}</label>
+    <select id="lang">${[["zh-CN", "简体中文"], ["th-TH", "ไทย"], ["en-US", "English"]].map(([v, n]) => `<option value="${v}" ${S.lang === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <label for="ui">${t("ui")}</label>
+    <select id="ui">${[["zh", "简体中文"], ["th", "ไทย"], ["en", "English"]].map(([v, n]) => `<option value="${v}" ${S.ui === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <div style="margin-top:20px"><button class="btn" id="save">${t("saveBtn")}</button> <span id="ok" class="help"></span></div>
+    <div class="help" style="margin-top:24px">${t("data")}</div>`;
+  $("#save").onclick = () => {
+    S.key = $("#key").value.trim(); S.region = $("#region").value; S.lang = $("#lang").value; S.ui = $("#ui").value;
+    persist(); renderTabs(); viewSettings(); $("#ok").textContent = t("savedOk");
+  };
+}
+
+/* ---------- detail ---------- */
+function providerUrl(p, title, fallback) {
+  const q = encodeURIComponent(title), n = p.provider_name.toLowerCase();
+  if (n.includes("netflix")) return `https://www.netflix.com/search?q=${q}`;
+  if (n === "iqiyi" || n === "iq" || n.includes("iqiyi")) return `https://www.iq.com/search?query=${q}`;
+  if (n.includes("prime video")) return `https://www.primevideo.com/search/?phrase=${q}`;
+  if (n.includes("youtube")) return `https://www.youtube.com/results?search_query=${q}`;
+  if (n.includes("apple tv")) return `https://tv.apple.com/search?term=${q}`;
+  return fallback;
+}
+async function openDetail(type, id) {
+  const box = $("#detail");
+  box.classList.add("open");
+  box.innerHTML = `<div class="hero"><button class="back" id="bk">← ${t("back")}</button></div><div class="dbody">${msg(t("loading"))}</div>`;
+  $("#bk").onclick = closeDetail;
+  history.pushState({ d: 1 }, "");
+  try {
+    const d = await api(`/${type}/${id}`, { append_to_response: "watch/providers,videos", include_video_language: "zh,th,en,null" });
+    renderDetail(type, d);
+  } catch (e) {
+    box.querySelector(".dbody").innerHTML = msg(errMsg(e), true, e.message === "nokey" || e.message === "badkey");
+    const g = $("#goSet"); if (g) g.onclick = () => { closeDetail(); setTab("settings"); };
+  }
+}
+function closeDetail() {
+  if (history.state && history.state.d) history.back(); else hideDetail();
+}
+function hideDetail() { const b = $("#detail"); b.classList.remove("open"); b.innerHTML = ""; if (tab === "saved") viewSaved(); }
+window.addEventListener("popstate", hideDetail);
+
+function renderDetail(type, d) {
+  const title = titleOf(d);
+  const wp = (d["watch/providers"] && d["watch/providers"].results && d["watch/providers"].results[S.region]) || null;
+  const link = (wp && wp.link) || `https://www.themoviedb.org/${type}/${d.id}/watch`;
+  const groups = ["flatrate", "free", "ads", "rent", "buy"].filter(k => wp && wp[k] && wp[k].length);
+  const plats = groups.map(k => `<div class="sub">${t(k)}</div><div class="plats">${wp[k].map(p =>
+    `<a class="plat" target="_blank" rel="noopener" href="${esc(providerUrl(p, title, link))}"><img alt="" src="${IMG}w92${p.logo_path}"><span>${esc(p.provider_name)}</span></a>`).join("")}</div>`).join("");
+  const vids = (d.videos && d.videos.results || []).filter(v => v.site === "YouTube");
+  const vid = vids.find(v => v.type === "Trailer") || vids[0];
+  const hero = d.backdrop_path ? `style="background-image:url(${IMG}w780${d.backdrop_path})"` : "";
+  const poster = d.poster_path ? `<img class="poster" alt="" src="${IMG}w342${d.poster_path}">` : `<div class="poster ph">${esc(title)}</div>`;
+  const genres = (d.genres || []).map(g => g.name).join(" / ");
+  const extra = type === "movie" ? (d.runtime ? d.runtime + " min" : "") : (d.number_of_seasons ? d.number_of_seasons + " S" : "");
+  const rating = d.vote_average ? `<span class="rate">★ ${d.vote_average.toFixed(1)}</span>` : "";
+  $("#detail").innerHTML = `
+    <div class="hero" ${hero}><button class="back" id="bk">← ${t("back")}</button></div>
+    <div class="dbody">
+      <div class="dtop">${poster}<div><h2>${esc(title)}</h2>
+        <div class="meta">${rating} ${esc([yearOf(d), extra].filter(Boolean).join(" · "))}</div>
+        <div class="meta">${esc(genres)}</div></div></div>
+      <div class="sec"><h3>${esc(t("where").replace("{r}", regionName(S.region)))}</h3>
+        ${plats || `<div class="meta">${t("none")}</div>`}
+        <div class="help" style="margin-top:12px">${t("note")}</div>
+        <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="${esc(link)}">${t("tmdbLink")}</a></div>
+      </div>
+      <div class="sec"><h3>${t("overview")}</h3><div class="ov">${esc(d.overview || t("noOverview"))}</div></div>
+      <div class="actions">
+        <button class="btn" id="fav">${isSaved(type, d.id) ? t("unsave") : t("save")}</button>
+        ${vid ? `<button class="btn ghost" id="tr">${t("trailer")}</button>` : ""}
+      </div>
+      <div id="vbox"></div>
+    </div>`;
+  $("#bk").onclick = closeDetail;
+  $("#fav").onclick = () => { toggleSaved(type, d); $("#fav").textContent = isSaved(type, d.id) ? t("unsave") : t("save"); };
+  const tr = $("#tr");
+  if (tr) tr.onclick = () => {
+    $("#vbox").innerHTML = `<div class="video"><iframe allowfullscreen allow="encrypted-media; picture-in-picture" src="https://www.youtube.com/embed/${encodeURIComponent(vid.key)}?rel=0&playsinline=1"></iframe></div>
+      <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${encodeURIComponent(vid.key)}">${t("openYT")}</a></div>`;
+  };
+}
+
+/* ---------- boot ---------- */
+renderTabs();
+if (!S.key) setTab("settings"); else render();
+</script>
+</body>
+</html>
